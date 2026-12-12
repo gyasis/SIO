@@ -117,7 +117,8 @@ def _is_cross_format_duplicate(
     conn: sqlite3.Connection,
     user_message: str | None,
     error_text: str | None,
-    agent: str = "claude",
+    *,
+    agent: str,
 ) -> bool:
     """Return True if an error record with the same (user_message, error_text)
     already exists in the database FOR THIS AGENT — indicating a cross-format
@@ -261,7 +262,8 @@ def _mark_skipped(
     file_hash: str,
     message_count: int,
     tool_call_count: int,
-    agent: str = "claude",
+    *,
+    agent: str,
 ) -> None:
     """Record a skipped file in processed_sessions (skipped=1)."""
     now = datetime.now(timezone.utc).isoformat()
@@ -295,7 +297,8 @@ def _mark_processed(
     tool_call_count: int,
     is_subagent: int = 0,
     parent_session_id: str | None = None,
-    agent: str = "claude",
+    *,
+    agent: str,
 ) -> None:
     """Insert a row into processed_sessions after successful mining."""
     now = datetime.now(timezone.utc).isoformat()
@@ -374,7 +377,8 @@ def _update_session_state(
     path: str,
     new_offset: int,
     mtime: float,
-    agent: str = "claude",
+    *,
+    agent: str,
 ) -> None:
     """Upsert byte-offset state for a file in processed_sessions.
 
@@ -903,6 +907,7 @@ def run_mine(
                     fhash,
                     est_msgs,
                     est_tools,
+                    agent="claude",
                 )
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
@@ -1121,6 +1126,7 @@ def run_mine(
                 tool_call_count,
                 is_subagent=file_is_subagent,
                 parent_session_id=file_parent_session_id,
+                agent="claude",
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning(

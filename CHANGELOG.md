@@ -9,6 +9,21 @@ GitHub release pages (with full asset downloads) live at
 
 ## [Unreleased]
 
+### Changed — no default harness
+
+- **`--agent` defaults to `all`** on `search`, `flows` and `violations`, so no
+  command favours Claude. `search --agent all` keeps the Claude
+  `--specstory`/`--backups`/`--all` toggles.
+- **`mine --agent` stays `claude` by default** until per-harness rule routing
+  exists: suggestions still target Claude surfaces, so mining other harnesses
+  by default would turn their errors into CLAUDE.md rules. `--agent all` is
+  accepted: it mines every harness through its adapter, then the Claude scan
+  (which needs `--since` or `--experiment`; without one it is reported as
+  skipped). The summary counts the agents actually mined.
+- **`mining.pipeline` helpers take `agent` as a required keyword**
+  (`_is_cross_format_duplicate`, `_mark_skipped`, `_mark_processed`,
+  `_update_session_state`); no silent `claude` fallback.
+
 ### Fixed — harness parity, remainder of #81
 
 - **Bulk `mine --agent` uses the adapters** for codex, gemini, kimi, pi, omp,

@@ -1158,6 +1158,9 @@ _INSTRUCTION_FILE_AGENTS = ("codex", "gemini", "goose", "pi", "omp", "dsh", "kim
 #: Harnesses bulk-mined through their adapter from a listed session store.
 _STORE_BULK_AGENTS = ("codex", "gemini", "kimi", "pi", "omp", "dsh", "goose")
 
+#: Every non-claude harness ``sio mine --agent all`` mines through its own adapter.
+_BULK_MINE_AGENTS = (*_STORE_BULK_AGENTS, "opencode", "paperclip", "aider", "promptchain")
+
 
 def _mine_adapter_bulk(
     db_path: str,
@@ -1334,13 +1337,16 @@ def _warn_if_agent_migration_pending(conn) -> None:
     "--agent",
     type=click.Choice(
         [
-            "claude", "codex", "gemini", "goose", "pi", "omp", "dsh", "kimi",
+            "all", "claude", "codex", "gemini", "goose", "pi", "omp", "dsh", "kimi",
             "aider", "promptchain", "opencode", "paperclip",
         ]
     ),
     default="claude",
+    show_default=True,
     help=(
-        "Which coding agent's sessions to mine in bulk. 'claude' uses the "
+        "Which coding agent's sessions to mine in bulk. The default stays "
+        "claude until per-harness rule routing exists (suggestions still "
+        "target Claude surfaces); 'all' mines every harness. 'claude' uses the "
         "native JSONL/SpecStory scan. codex/gemini/goose/pi/omp/dsh/kimi and "
         "opencode/paperclip go through their own adapters and keep tool calls "
         "+ output (see --opencode-dir / --paperclip-home). aider/promptchain "
@@ -1445,18 +1451,24 @@ def mine(
     if agent != "claude" and not session_handle:
         db_path = str(_default_db_path())
         os.makedirs(os.path.dirname(db_path), exist_ok=True)
-        if agent in ("opencode", "paperclip", *_STORE_BULK_AGENTS):
-            _mine_adapter_bulk(
-                db_path,
-                agent,
-                since,
-                opencode_dirs=opencode_dirs,
-                paperclip_home=paperclip_home,
-                paperclip_instance=paperclip_instance,
-            )
-        else:
-            _mine_agent_bulk(db_path, agent, since)
-        return
+        bulk_agents = _BULK_MINE_AGENTS if agent == "all" else (agent,)
+        for bulk_agent in bulk_agents:
+            if bulk_agent in ("opencode", "paperclip", *_STORE_BULK_AGENTS):
+                _mine_adapter_bulk(
+                    db_path,
+                    bulk_agent,
+                    since,
+                    opencode_dirs=opencode_dirs,
+                    paperclip_home=paperclip_home,
+                    paperclip_instance=paperclip_instance,
+                )
+            else:
+                _mine_agent_bulk(db_path, bulk_agent, since)
+        if agent != "all":
+            return
+        if not since and not experiment_name:
+            click.echo("[claude] skipped: pass --since or --experiment to mine Claude sessions.")
+            return
     if not since and not session_handle and not experiment_name:
         raise click.UsageError(
             "Provide --since, or --session (one session), or --experiment (a cohort)."
@@ -1560,7 +1572,9 @@ def mine(
     # already-processed. The number
     # was true and the reader's question ("how much friction just now?") got
     # the wrong answer. Absence of NEW must never render as absence.
-    window_total = _errors_in_window(db_path, since, agent="claude")
+    window_total = _errors_in_window(
+        db_path, since, agent=None if agent == "all" else agent
+    )
     if window_total is not None:
         label = "Errors in window (total)"
         if errors_found == 0 and window_total > 0:
@@ -1647,7 +1661,7 @@ def _errors_in_window(db_path: str, since: str | None, agent: str | None = None)
 @click.option(
     "--agent",
     type=click.Choice(["claude", *[a for a in LATEST_AGENTS if a != "claude"], "all"]),
-    default="claude",
+    default="all",
     show_default=True,
     help="Harness whose sessions to mine and show; 'all' covers every harness.",
 )
@@ -8186,7 +8200,7 @@ def rule_audit_cmd(rule_id, samples, window, judge, yes, write_report, fmt):
 @click.option(
     "--agent",
     type=click.Choice(["claude", *_INSTRUCTION_FILE_AGENTS, "all"]),
-    default="claude",
+    default="all",
     show_default=True,
     help=(
         "Harness to check. claude checks Claude errors against CLAUDE.md + rules/; "

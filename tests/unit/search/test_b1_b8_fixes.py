@@ -112,7 +112,7 @@ def _run_search(
     old_stdout, old_stderr = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = captured_out, captured_err
     try:
-        rc = _cli.main(argv)
+        rc = _cli.main(["--agent", "claude", *argv])
     except SystemExit as exc:
         rc = int(exc.code) if exc.code is not None else 0
     finally:
@@ -440,6 +440,7 @@ class TestB3FastPathOrder:
         sys.stdout, sys.stderr = captured_out, captured_err
         try:
             rc = _cli.main([
+                "--agent", "claude",
                 "FASTPATH_NEEDLE",
                 "--format", "text",
                 "--recent", "0",
@@ -733,6 +734,7 @@ class TestB8FastPathMatchCount:
         sys.stdout, sys.stderr = captured_out, captured_err
         try:
             rc = _cli.main([
+                "--agent", "claude",
                 "B8_NEEDLE_MATCH",
                 "--context", "3",   # adds context lines to rg output
                 "--format", "text",

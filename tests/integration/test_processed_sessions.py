@@ -148,12 +148,12 @@ class TestMarkAndCheckProcessed:
 
     def test_mark_processed_then_check_returns_true(self, db, sample_session_file):
         h = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1, agent="claude")
         assert _is_already_processed(db, sample_session_file, h) is True
 
     def test_mark_processed_inserts_row(self, db, sample_session_file):
         h = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1, agent="claude")
         row = db.execute(
             "SELECT file_path, file_hash, message_count, tool_call_count "
             "FROM processed_sessions WHERE file_path = ?",
@@ -167,7 +167,7 @@ class TestMarkAndCheckProcessed:
 
     def test_mark_processed_sets_mined_at(self, db, sample_session_file):
         h = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1, agent="claude")
         row = db.execute(
             "SELECT mined_at FROM processed_sessions WHERE file_path = ?",
             (str(sample_session_file),),
@@ -188,9 +188,9 @@ class TestDedupSameFileTwice:
 
     def test_second_mark_is_ignored_via_insert_or_ignore(self, db, sample_session_file):
         h = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1, agent="claude")
         # Second call should not raise (INSERT OR IGNORE)
-        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1, agent="claude")
         count = db.execute(
             "SELECT COUNT(*) FROM processed_sessions WHERE file_path = ? AND file_hash = ?",
             (str(sample_session_file), h),
@@ -199,7 +199,7 @@ class TestDedupSameFileTwice:
 
     def test_is_already_processed_prevents_reprocessing(self, db, sample_session_file):
         h = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h, message_count=5, tool_call_count=1, agent="claude")
         # Simulate pipeline check
         assert _is_already_processed(db, sample_session_file, h) is True
 
@@ -214,7 +214,7 @@ class TestReprocessAfterContentChange:
 
     def test_hash_changes_when_content_modified(self, db, sample_session_file):
         h1 = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h1, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h1, message_count=5, tool_call_count=1, agent="claude")
 
         # Modify file content
         with sample_session_file.open("a", encoding="utf-8") as fh:
@@ -234,7 +234,7 @@ class TestReprocessAfterContentChange:
 
     def test_modified_file_not_marked_as_processed(self, db, sample_session_file):
         h1 = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h1, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h1, message_count=5, tool_call_count=1, agent="claude")
 
         # Modify the file
         with sample_session_file.open("a", encoding="utf-8") as fh:
@@ -255,7 +255,7 @@ class TestReprocessAfterContentChange:
 
     def test_modified_file_can_be_marked_separately(self, db, sample_session_file):
         h1 = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h1, message_count=5, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h1, message_count=5, tool_call_count=1, agent="claude")
 
         # Modify the file
         with sample_session_file.open("a", encoding="utf-8") as fh:
@@ -271,7 +271,7 @@ class TestReprocessAfterContentChange:
             )
 
         h2 = _file_hash(sample_session_file)
-        _mark_processed(db, sample_session_file, h2, message_count=6, tool_call_count=1)
+        _mark_processed(db, sample_session_file, h2, message_count=6, tool_call_count=1, agent="claude")
 
         # Both entries should exist (same path, different hashes)
         count = db.execute(
