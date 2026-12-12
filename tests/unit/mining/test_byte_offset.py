@@ -107,7 +107,7 @@ def test_last_offset_equals_file_size_after_mine():
 
         try:
             mtime = jsonl_path.stat().st_mtime
-            _update_session_state(conn, str(jsonl_path), file_size, mtime)
+            _update_session_state(conn, str(jsonl_path), file_size, mtime, agent="claude")
 
             state = _get_session_state(conn, str(jsonl_path))
             assert state["last_offset"] == file_size, (
@@ -136,7 +136,7 @@ def test_second_mine_unchanged_file_processes_zero_new_events():
 
         try:
             mtime = jsonl_path.stat().st_mtime
-            _update_session_state(conn, str(jsonl_path), file_size, mtime)
+            _update_session_state(conn, str(jsonl_path), file_size, mtime, agent="claude")
 
             # Second mine: start_offset = file_size → no new events
             state = _get_session_state(conn, str(jsonl_path))
@@ -174,7 +174,7 @@ def test_append_then_mine_processes_only_new_events():
             n_baseline = len(events_baseline)
 
             mtime = jsonl_path.stat().st_mtime
-            _update_session_state(conn, str(jsonl_path), size_after_first, mtime)
+            _update_session_state(conn, str(jsonl_path), size_after_first, mtime, agent="claude")
 
             # Append 5 more distinct events with unique timestamps
             with open(jsonl_path, "a", encoding="utf-8") as f:
@@ -231,7 +231,7 @@ def test_truncation_resets_offset_to_zero():
 
         try:
             mtime = jsonl_path.stat().st_mtime
-            _update_session_state(conn, str(jsonl_path), big_size, mtime)
+            _update_session_state(conn, str(jsonl_path), big_size, mtime, agent="claude")
 
             # Truncate to a smaller file
             _write_events(jsonl_path, 3)
