@@ -7,8 +7,8 @@ deprecated alias with identical flags.)
 
 Searches the on-disk session history of every coding-agent harness installed
 on this box (claude, codex, goose, opencode, gemini, aider, promptchain, kimi, pi, omp)
-using ONE pattern and ONE output schema. Defaults to Claude-native fast mode
-(ripgrep short-circuit, ~189ms) to preserve hardwired callers.
+using ONE pattern and ONE output schema. Defaults to every harness; with
+--agent claude, text output uses the ripgrep short-circuit (~189ms).
 
 Output schema (JSONL — one object per match):
     {
@@ -1344,7 +1344,7 @@ def fast_path(args: argparse.Namespace) -> int:
     """Ripgrep short-circuit for claude-native search. Returns exit code.
 
     Preserves the ~189ms hot path the legacy bash tool delivered. Activates
-    when --fast is set (default when --agent claude). Output mirrors the
+    when --fast is set (implied by text output when --agent claude). Output mirrors the
     legacy ripgrep-style text format byte-for-byte enough that existing
     grep-the-output callers keep working.
     """
@@ -1919,13 +1919,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--agent",
         choices=list(PARSERS.keys()) + ["all"],
-        default="claude",
+        default="all",
         help=(
-            "Which agent's history to search (default: claude). "
+            "Which agent's history to search (default: all). "
             "'all' fans out to every known harness."
         ),
     )
-    # Claude-specific source toggles (only meaningful for --agent claude)
+    # Claude-specific source toggles (apply to --agent claude and --agent all)
     p.add_argument("--specstory", action="store_true", help="Search SpecStory MD only.")
     p.add_argument("--backups", action="store_true", help="Include ~/.claude/backups.")
     p.add_argument(
@@ -2205,9 +2205,7 @@ def main(argv: list[str] | None = None) -> int:
     cutoff = time.time() - args.recent * 86400 if args.recent > 0 else None
 
     # Build the parser list. For claude, may include multiple sources.
-    if args.agent == "all":
-        parsers = [(name, search_parser(name)) for name in PARSERS]
-    elif args.agent == "claude":
+    if args.agent in ("claude", "all"):
         parsers = []
         if args.specstory and not args.all:
             parsers.append(("claude-specstory", search_claude_specstory))
@@ -2218,6 +2216,8 @@ def main(argv: list[str] | None = None) -> int:
                 parsers.append(("claude-backups", search_claude_backups))
             if args.all:
                 parsers.append(("claude-specstory", search_claude_specstory))
+        if args.agent == "all":
+            parsers.extend((name, search_parser(name)) for name in PARSERS if name != "claude")
     else:
         parsers = [(args.agent, search_parser(args.agent))]
 

@@ -356,7 +356,7 @@ fresh install should never silently dispatch to the wrong provider.
 
 SIO absorbed the standalone `session-search` tool: **`sio search`** finds sessions
 across **all coding-agent harnesses** (Claude, Codex, Goose, OpenCode, Gemini,
-Aider, PromptChain, Kimi, pi) — pick one with `--agent <harness>` (default `claude`) or `--agent all`.
+Aider, PromptChain, Kimi, pi) — pick one with `--agent <harness>` (default `all`).
 Every analysis command can be **scoped to one session** via `--session`,
 turning SIO into a targeted debugger for a single session/process. Session ids are
 canonical **`agent:native_id`** "Session URIs" (e.g. `claude:<uuid>`,

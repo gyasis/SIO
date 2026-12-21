@@ -261,7 +261,9 @@ def run_flow_mine(
             )
 
             # T087 [US5]: Update processed_sessions after successful file mine
-            _update_session_state(db_conn, file_str, current_size, current_mtime)
+            _update_session_state(
+                db_conn, file_str, current_size, current_mtime, agent="claude"
+            )
 
         except Exception as e:
             logger.warning("Flow extraction failed for %s: %s", file_path, e)

@@ -1419,7 +1419,7 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   --agent {claude,codex,goose,opencode,gemini,aider,promptchain,kimi,pi,omp,all}
-                        Which agent's history to search (default: claude).
+                        Which agent's history to search (default: all).
                         'all' fans out to every known harness.
   --specstory           Search SpecStory MD only.
   --backups             Include ~/.claude/backups.

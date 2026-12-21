@@ -61,7 +61,7 @@ def _run_search(
     old_stdout, old_stderr = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = captured_out, captured_err
     try:
-        rc = _cli.main(argv)
+        rc = _cli.main(["--agent", "claude", *argv])
     except SystemExit as exc:
         rc = int(exc.code) if exc.code is not None else 0
     finally:

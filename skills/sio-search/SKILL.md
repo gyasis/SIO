@@ -110,7 +110,7 @@ sio search "pattern"
 # Search across ALL harnesses at once
 sio search "pattern" --agent all
 
-# Search a specific harness (--agent picks which coding agent; default=claude)
+# Search a specific harness (--agent picks which coding agent; default=all)
 sio search "pattern" --agent goose
 sio search "pattern" --agent codex
 sio search "pattern" --agent promptchain   # the PromptChain TUI/CLI agent
