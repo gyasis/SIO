@@ -185,10 +185,11 @@ def _block_text(content: Any) -> str:
 
 
 def _call_id(raw: dict[str, Any]) -> str | None:
-    """Tool call id from a non-Claude record (dsh ``callId`` / ``toolCallId``)."""
+    """Tool call id from a non-Claude record (dsh ``callId``, kimi/dsh ``toolCallId``)."""
     data = raw.get("data") if isinstance(raw.get("data"), dict) else {}
     message = data.get("message") if isinstance(data.get("message"), dict) else {}
-    return data.get("callId") or message.get("toolCallId") or None
+    event = raw.get("event") if isinstance(raw.get("event"), dict) else {}
+    return data.get("callId") or message.get("toolCallId") or event.get("toolCallId") or None
 
 
 def _full_records(ev: Any, call_names: dict[str, str]) -> list[dict[str, Any]]:
@@ -991,9 +992,9 @@ def _locate(session: str):
         path = _resolve_claude_partial(native)
         if path is None:
             # A bare id parses as claude; fall through to the other file-backed
-            # stores (omp/pi/codex/dsh) before giving up. An explicit "claude:" is final.
+            # stores (omp/pi/codex/dsh/kimi) before giving up. An explicit "claude:" is final.
             if not session.startswith("claude:"):
-                for other in ("omp", "pi", "codex", "dsh"):
+                for other in ("omp", "pi", "codex", "dsh", "kimi"):
                     if manifest_from_handle(f"{other}:{native}") is not None:
                         agent, handle = other, f"{other}:{native}"
                         break
