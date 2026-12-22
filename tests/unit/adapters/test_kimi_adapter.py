@@ -215,3 +215,82 @@ class TestGetLiveStream:
         assert len(seen) == 1
         assert seen[0].content == "new live message"
         assert seen[0].role == "user"
+
+
+def _loop(event: dict, ms: int = 1784792431000) -> dict:
+    return {"type": "context.append_loop_event", "event": event, "time": ms}
+
+
+LOOP_ROWS = [
+    _loop({"type": "step.begin", "step": 1}),
+    _loop({"type": "content.part", "part": {"type": "think", "think": "check the file"}}),
+    _loop({"type": "content.part", "part": {"type": "text", "text": "Reading it now."}}),
+    _loop({"type": "tool.call", "toolCallId": "t1", "name": "Read", "args": {"path": "/a.py"}}),
+    _loop({"type": "tool.result", "toolCallId": "t1", "result": {"output": "x = 1"}}),
+    _loop({"type": "tool.call", "toolCallId": "t2", "name": "Bash", "args": {"command": "ls"}}),
+    _loop(
+        {
+            "type": "tool.result",
+            "toolCallId": "t2",
+            "result": {"output": [{"type": "text", "text": "denied"}], "isError": True},
+        }
+    ),
+    _loop({"type": "step.end", "step": 1}),
+]
+
+
+class TestLoopEvents:
+    """Replies, thinking and tool use live in context.append_loop_event."""
+
+    def _events(self, tmp_path, rows):
+        from sio.adapters.base import SessionManifest
+        from sio.adapters.kimi.adapter import KimiAdapter
+
+        wire = _agent_dir(tmp_path) / "wire.jsonl"
+        _write_wire(wire, rows)
+        return list(
+            KimiAdapter().get_events(
+                SessionManifest(agent="kimi", native_id=SESSION_DIR, kind="file", path=str(wire))
+            )
+        )
+
+    def test_replies_thinking_and_tools_are_extracted(self, tmp_path):
+        events = self._events(tmp_path, LOOP_ROWS)
+        assert [(e.role, e.tool, e.content) for e in events] == [
+            ("system", None, "check the file"),
+            ("assistant", None, "Reading it now."),
+            ("assistant", "Read", '{"path": "/a.py"}'),
+            ("tool", "Read", "x = 1"),
+            ("assistant", "Bash", '{"command": "ls"}'),
+            ("tool", "Bash", "denied"),
+        ]
+
+    def test_only_a_failed_tool_result_carries_an_error(self, tmp_path):
+        assert [e.error for e in self._events(tmp_path, LOOP_ROWS)] == [None] * 5 + ["denied"]
+
+    def test_result_without_its_call_still_counts_as_a_tool(self, tmp_path):
+        (ev,) = self._events(tmp_path, [LOOP_ROWS[4]])
+        assert (ev.role, ev.tool) == ("tool", "tool")
+
+    def test_full_records_keep_the_call_id(self, tmp_path):
+        from sio.cli.live import _full_records
+
+        ev = self._events(tmp_path, LOOP_ROWS)[3]
+        assert _full_records(ev, {})[0]["call_id"] == "t1"
+
+
+class TestLiveShowLocatesKimi:
+    def test_bare_ids_resolve_without_the_agent_prefix(self, tmp_path, monkeypatch):
+        import sio.adapters.factory as factory
+        from sio.cli import live
+
+        _write_wire(_agent_dir(tmp_path) / "wire.jsonl", LOOP_ROWS)
+        for name in vars(factory).copy():
+            if name.startswith("_") and name.endswith("_SESSIONS"):
+                monkeypatch.setattr(factory, name, tmp_path / "nope" / name)
+        monkeypatch.setattr(factory, "_KIMI_SESSIONS", tmp_path / ".kimi-code" / "sessions")
+        monkeypatch.setattr(live, "CLAUDE_PROJECTS", tmp_path / "nope" / "projects")
+
+        for given in (SESSION_DIR, SESSION_DIR.removeprefix("session_"), SESSION_DIR[:16]):
+            agent, _adapter, manifest = live._locate(given)
+            assert (agent, manifest.native_id) == ("kimi", SESSION_DIR)
