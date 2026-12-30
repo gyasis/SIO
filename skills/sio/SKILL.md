@@ -268,7 +268,7 @@ sio apply (write rules)        sio recall (topic filter + polish)
 | SIO database | `~/.sio/sio.db` |
 | Exported datasets | `~/.sio/datasets/` |
 | Session transcripts | `~/.claude/projects/*/` |
-| SpecStory history | `~/.specstory/history/` |
+| SpecStory history | `<project>/.specstory/history/` |
 
 ## Examples
 
