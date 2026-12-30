@@ -142,4 +142,4 @@ logic — no LLM evaluation needed. Specialized sub-skills below this router
 ARE optimized; their evolved instructions carry the SIO-trained signal.
 
 - Pairs with: SIO optimizer pipeline + `sio render --all-active`
-- Source PRD: `~/dev/prd/library/L010_sio_render_artifact_2026-05-16.md`
+- Source PRD: `sio_render_artifact` (2026-05-16)

@@ -40,9 +40,6 @@ python3 ~/.claude/skills/sio-rule-audit/scripts/sio-rule-audit.py               
 python3 ~/.claude/skills/sio-rule-audit/scripts/sio-rule-audit.py --json         # machine-readable
 python3 ~/.claude/skills/sio-rule-audit/scripts/sio-rule-audit.py --top 10       # top N candidates only
 python3 ~/.claude/skills/sio-rule-audit/scripts/sio-rule-audit.py --since 7      # 7-day SIO window (default 14)
-
-# Legacy path (if you installed the script separately before bundling):
-# python3 ~/.claude/scripts/sio-rule-audit.py  [same flags apply]
 ```
 
 ## What it scans
@@ -108,7 +105,5 @@ When wiring a rule, hit all 6 channels (per AP-010 case study, 2026-05-06):
 
 ## Cross-references
 
-- The AP-010 case study: `~/.claude/recipes/hh-zombie-stack-diagnosis-and-cleanup.md` (R-HH07) — the wiring pattern this skill abstracts from
-- `~/.claude/rulebook/domains/hh-dev.md` § ZENO BOOT PREFLIGHT — example of a fully-wired rule
 - `/sio-violations` — sister skill: which CLAUDE.md rules are being violated (no enforcement-coverage analysis)
 - `/sio-suggest` — generates new CLAUDE.md rules; this skill audits existing ones
